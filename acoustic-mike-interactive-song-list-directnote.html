@@ -1,0 +1,2189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Acoustic Mike T — Interactive Song List</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --border: #1f2937;
+    }
+    html, body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, 'Apple Color Emoji', 'Segoe UI Emoji';
+      background: linear-gradient(180deg, var(--bg), #020617);
+      color: var(--text);
+    }
+    .wrap {
+      max-width: 900px;
+      margin: 32px auto;
+      padding: 20px;
+    }
+    .header {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(24px, 3vw, 36px);
+      letter-spacing: 0.4px;
+    }
+    .tagline {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin: 16px 0 20px;
+    }
+    .search {
+      display: flex;
+      gap: 10px;
+    }
+    .search input {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      outline: none;
+      font-size: 1rem;
+    }
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    .filters input {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      outline: none;
+      font-size: 0.95rem;
+    }
+    .list-card {
+      background: rgba(17, 24, 39, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 6px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+      backdrop-filter: blur(6px);
+    }
+    ul.songs {
+      list-style: none;
+      margin: 0;
+      padding: 4px;
+      max-height: 70vh;
+      overflow: auto;
+    }
+    li.song-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    li.song-item:last-child {
+      border-bottom: none;
+    }
+    a.song-link {
+      color: var(--text);
+      text-decoration: none;
+      display: inline-block;
+      width: 100%;
+    }
+    a.song-link:hover {
+      color: var(--accent);
+    }
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px dashed var(--border);
+      background: rgba(2, 6, 23, 0.6);
+    }
+    .links a {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      margin-right: 12px;
+    }
+    .phone-note {
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .count {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+  
+    .add-btn {
+      margin-left: 8px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.15);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .add-btn:hover { opacity: 0.9; }
+    .selected {
+      background: rgba(56, 189, 248, 0.08);
+    }
+    .request-bar {
+      position: sticky;
+      bottom: 0;
+      z-index: 50;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      margin-top: 10px;
+      background: rgba(2, 6, 23, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      backdrop-filter: blur(6px);
+    }
+    .request-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn.primary {
+      background: rgba(56, 189, 248, 0.2);
+    }
+    
+    .social-links a {
+      color: #fbbf24; /* bright amber/gold for contrast */
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .social-links a:hover {
+      text-decoration: underline;
+      color: #fde68a;
+    }
+    
+    .direct-note {
+      margin-top: 6px;
+      font-size: 0.95rem;
+      color: #fbbf24;
+    }
+    .direct-note a {
+      color: #fbbf24;
+      text-decoration: underline;
+      font-weight: bold;
+    }
+    </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <h1>Acoustic Mike T — Interactive Song List</h1>
+      <div class="tagline">Pick the songs you’d like to hear, then hit ‘Send Request’ to text your choices to Mike.</div>
+      <div class="direct-note">Don\'t see the song you want? Text Mike directly at <a href="sms:+15165211009">516-521-1009</a>!</div>
+      <div class="count"><span id="count">364</span> songs</div>
+    
+    <div class="social-links" style="margin: 12px 0; display:flex; flex-wrap:wrap; gap:12px;">
+      <a href="https://facebook.com/acousticmiket" target="_blank" rel="noopener noreferrer">Facebook</a>
+      <a href="https://instagram.com/acousticmiket" target="_blank" rel="noopener noreferrer">Instagram</a>
+      <a href="https://venmo.com/u/Mike-Tesler" target="_blank" rel="noopener noreferrer">Tip Jar (Venmo)</a>
+    </div>
+
+    </div>
+
+    <div class="toolbar">
+      <div class="search">
+        <input id="q" type="search" placeholder="Search by anything… (artist or title)" />
+      </div>
+      <div class="filters">
+        <input id="artistFilter" type="search" placeholder="Filter by artist…" />
+        <input id="titleFilter" type="search" placeholder="Filter by title…" />
+      </div>
+    </div>
+
+    <div class="list-card">
+      <ul class="songs" id="songs">
+        
+      <li class="song-item" data-artist="artist" data-title="song name">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Artist%20%E2%80%94%20Song%20Name" target="_blank" rel="noopener noreferrer">Artist — Song Name</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="adam sandler" data-title="hannukah song">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Adam%20Sandler%20%E2%80%94%20Hannukah%20Song" target="_blank" rel="noopener noreferrer">Adam Sandler — Hannukah Song</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="adam sandler" data-title="i wanna grow old with you">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Adam%20Sandler%20%E2%80%94%20I%20Wanna%20Grow%20Old%20With%20You" target="_blank" rel="noopener noreferrer">Adam Sandler — I Wanna Grow Old With You</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="adele" data-title="(make you) feel my love">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Adele%20%E2%80%94%20%28Make%20You%29%20Feel%20My%20Love" target="_blank" rel="noopener noreferrer">Adele — (Make You) Feel My Love</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="adele/bob dylan" data-title="feel my love">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Adele/Bob%20Dylan%20%E2%80%94%20Feel%20My%20Love" target="_blank" rel="noopener noreferrer">Adele/Bob Dylan — Feel My Love</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="aerosmith" data-title="sweet emotion">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Aerosmith%20%E2%80%94%20Sweet%20Emotion" target="_blank" rel="noopener noreferrer">Aerosmith — Sweet Emotion</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="alan jackson" data-title="it&#x27;s 5 o&#x27;clock somewhere">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Alan%20Jackson%20%E2%80%94%20It%27s%205%20O%27Clock%20Somewhere" target="_blank" rel="noopener noreferrer">Alan Jackson — It&#x27;s 5 O&#x27;Clock Somewhere</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="alice in chains" data-title="down in a hole">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Alice%20in%20Chains%20%E2%80%94%20Down%20in%20a%20Hole" target="_blank" rel="noopener noreferrer">Alice in Chains — Down in a Hole</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="allman bros." data-title="sweet melissa">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Allman%20Bros.%20%E2%80%94%20Sweet%20Melissa" target="_blank" rel="noopener noreferrer">Allman Bros. — Sweet Melissa</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="allman bros." data-title="whipping post">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Allman%20Bros.%20%E2%80%94%20Whipping%20Post" target="_blank" rel="noopener noreferrer">Allman Bros. — Whipping Post</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="allman bros." data-title="one way out">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Allman%20Bros.%20%E2%80%94%20One%20Way%20Out" target="_blank" rel="noopener noreferrer">Allman Bros. — One Way Out</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="america" data-title="horse with no name">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20America%20%E2%80%94%20Horse%20With%20No%20Name" target="_blank" rel="noopener noreferrer">America — Horse With No Name</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="america" data-title="sister golden hair">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20America%20%E2%80%94%20Sister%20Golden%20Hair" target="_blank" rel="noopener noreferrer">America — Sister Golden Hair</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="amos lee" data-title="chill in the air">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Amos%20Lee%20%E2%80%94%20Chill%20in%20the%20Air" target="_blank" rel="noopener noreferrer">Amos Lee — Chill in the Air</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="animals" data-title="house of the rising sun">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Animals%20%E2%80%94%20House%20of%20the%20Rising%20Sun" target="_blank" rel="noopener noreferrer">Animals — House of the Rising Sun</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="avicii" data-title="wake me up">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Avicii%20%E2%80%94%20Wake%20Me%20Up" target="_blank" rel="noopener noreferrer">Avicii — Wake Me Up</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="backstreet boys" data-title="i want it that way">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Backstreet%20Boys%20%E2%80%94%20I%20Want%20It%20That%20Way" target="_blank" rel="noopener noreferrer">Backstreet Boys — I Want It That Way</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bad company" data-title="feel like makin love">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bad%20Company%20%E2%80%94%20Feel%20Like%20Makin%20Love" target="_blank" rel="noopener noreferrer">Bad Company — Feel Like Makin Love</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bad company" data-title="seagull">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bad%20Company%20%E2%80%94%20Seagull" target="_blank" rel="noopener noreferrer">Bad Company — Seagull</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bad company" data-title="bad company">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bad%20Company%20%E2%80%94%20Bad%20Company" target="_blank" rel="noopener noreferrer">Bad Company — Bad Company</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bad company" data-title="rock and roll fantasy">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bad%20Company%20%E2%80%94%20Rock%20and%20Roll%20Fantasy" target="_blank" rel="noopener noreferrer">Bad Company — Rock and Roll Fantasy</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bastille" data-title="pompeii">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bastille%20%E2%80%94%20Pompeii" target="_blank" rel="noopener noreferrer">Bastille — Pompeii</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="back in the ussr">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20Back%20in%20the%20USSR" target="_blank" rel="noopener noreferrer">Beatles — Back in the USSR</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="eight days a week">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20Eight%20Days%20a%20Week" target="_blank" rel="noopener noreferrer">Beatles — Eight Days a Week</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="eleanor rigby">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20Eleanor%20Rigby" target="_blank" rel="noopener noreferrer">Beatles — Eleanor Rigby</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="get back">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20Get%20Back" target="_blank" rel="noopener noreferrer">Beatles — Get Back</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="hard day&#x27;s night">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20Hard%20Day%27s%20Night" target="_blank" rel="noopener noreferrer">Beatles — Hard Day&#x27;s Night</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="help!">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20Help%21" target="_blank" rel="noopener noreferrer">Beatles — Help!</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="here comes the sun">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20Here%20Comes%20the%20Sun" target="_blank" rel="noopener noreferrer">Beatles — Here Comes the Sun</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="in my life">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20In%20My%20Life" target="_blank" rel="noopener noreferrer">Beatles — In My Life</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="lady madonna">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20Lady%20Madonna" target="_blank" rel="noopener noreferrer">Beatles — Lady Madonna</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="let it be">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20Let%20It%20Be" target="_blank" rel="noopener noreferrer">Beatles — Let It Be</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="norwegian wood">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20Norwegian%20Wood" target="_blank" rel="noopener noreferrer">Beatles — Norwegian Wood</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="we can work it out">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20We%20Can%20Work%20it%20Out" target="_blank" rel="noopener noreferrer">Beatles — We Can Work it Out</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="yellow submarine">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20Yellow%20Submarine" target="_blank" rel="noopener noreferrer">Beatles — Yellow Submarine</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="yesterday">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20Yesterday" target="_blank" rel="noopener noreferrer">Beatles — Yesterday</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="you&#x27;ve got to hide your love away">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20You%27ve%20Got%20to%20Hide%20Your%20Love%20Away" target="_blank" rel="noopener noreferrer">Beatles — You&#x27;ve Got to Hide Your Love Away</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="a day in the life">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20A%20Day%20in%20the%20Life" target="_blank" rel="noopener noreferrer">Beatles — A Day in the Life</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="don&#x27;t let me down">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20Don%27t%20Let%20Me%20Down" target="_blank" rel="noopener noreferrer">Beatles — Don&#x27;t Let Me Down</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="a hard day&#x27;s night">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20A%20Hard%20Day%27s%20Night" target="_blank" rel="noopener noreferrer">Beatles — A Hard Day&#x27;s Night</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="i feel fine">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20I%20Feel%20Fine" target="_blank" rel="noopener noreferrer">Beatles — I Feel Fine</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="beatles" data-title="nowhere man">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Beatles%20%E2%80%94%20Nowhere%20Man" target="_blank" rel="noopener noreferrer">Beatles — Nowhere Man</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="ben e. king" data-title="stand by me">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Ben%20E.%20King%20%E2%80%94%20Stand%20By%20Me" target="_blank" rel="noopener noreferrer">Ben E. King — Stand By Me</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bep" data-title="i gotta feeling">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20BEP%20%E2%80%94%20I%20Gotta%20Feeling" target="_blank" rel="noopener noreferrer">BEP — I Gotta Feeling</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy currington" data-title="that&#x27;s how country boys roll">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Currington%20%E2%80%94%20That%27s%20How%20Country%20Boys%20Roll" target="_blank" rel="noopener noreferrer">Billy Currington — That&#x27;s How Country Boys Roll</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy idol" data-title="white wedding">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Idol%20%E2%80%94%20White%20Wedding" target="_blank" rel="noopener noreferrer">Billy Idol — White Wedding</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy idol" data-title="rebel yell">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Idol%20%E2%80%94%20Rebel%20Yell" target="_blank" rel="noopener noreferrer">Billy Idol — Rebel Yell</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy joel" data-title="downeaster alexa">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Joel%20%E2%80%94%20Downeaster%20Alexa" target="_blank" rel="noopener noreferrer">Billy Joel — Downeaster Alexa</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy joel" data-title="it&#x27;s still rock &amp; roll to me">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Joel%20%E2%80%94%20It%27s%20Still%20Rock%20%26%20Roll%20to%20Me" target="_blank" rel="noopener noreferrer">Billy Joel — It&#x27;s Still Rock &amp; Roll to Me</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy joel" data-title="miami 2017">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Joel%20%E2%80%94%20Miami%202017" target="_blank" rel="noopener noreferrer">Billy Joel — Miami 2017</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy joel" data-title="movin&#x27; out">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Joel%20%E2%80%94%20Movin%27%20Out" target="_blank" rel="noopener noreferrer">Billy Joel — Movin&#x27; Out</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy joel" data-title="only the good die young">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Joel%20%E2%80%94%20Only%20the%20Good%20Die%20Young" target="_blank" rel="noopener noreferrer">Billy Joel — Only the Good Die Young</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy joel" data-title="piano man">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Joel%20%E2%80%94%20Piano%20Man" target="_blank" rel="noopener noreferrer">Billy Joel — Piano Man</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy joel" data-title="scenes from an italian restaurant">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Joel%20%E2%80%94%20Scenes%20from%20an%20Italian%20Restaurant" target="_blank" rel="noopener noreferrer">Billy Joel — Scenes from an Italian Restaurant</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy joel" data-title="you may be right">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Joel%20%E2%80%94%20You%20May%20Be%20Right" target="_blank" rel="noopener noreferrer">Billy Joel — You May Be Right</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy joel" data-title="the entertainer">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Joel%20%E2%80%94%20The%20Entertainer" target="_blank" rel="noopener noreferrer">Billy Joel — The Entertainer</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy joel" data-title="she&#x27;s got a way">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Joel%20%E2%80%94%20She%27s%20Got%20a%20Way" target="_blank" rel="noopener noreferrer">Billy Joel — She&#x27;s Got a Way</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy joel" data-title="the longest time">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Joel%20%E2%80%94%20The%20Longest%20TIme" target="_blank" rel="noopener noreferrer">Billy Joel — The Longest TIme</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy joel" data-title="keeping the faith">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Joel%20%E2%80%94%20Keeping%20the%20Faith" target="_blank" rel="noopener noreferrer">Billy Joel — Keeping the Faith</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy joel" data-title="we didn&#x27;t start the fire">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Joel%20%E2%80%94%20We%20Didn%27t%20Start%20the%20Fire" target="_blank" rel="noopener noreferrer">Billy Joel — We Didn&#x27;t Start the Fire</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="billy squier" data-title="lonely is the night">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Billy%20Squier%20%E2%80%94%20Lonely%20is%20the%20Night" target="_blank" rel="noopener noreferrer">Billy Squier — Lonely is the Night</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="black crowes" data-title="she talks to angels">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Black%20Crowes%20%E2%80%94%20She%20Talks%20to%20Angels" target="_blank" rel="noopener noreferrer">Black Crowes — She Talks to Angels</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="blind faith" data-title="can&#x27;t find my way home">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Blind%20Faith%20%E2%80%94%20Can%27t%20Find%20My%20Way%20Home" target="_blank" rel="noopener noreferrer">Blind Faith — Can&#x27;t Find My Way Home</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="blink 182" data-title="all the small things">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Blink%20182%20%E2%80%94%20All%20The%20Small%20Things" target="_blank" rel="noopener noreferrer">Blink 182 — All The Small Things</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="blue suede" data-title="hooked on a feeling">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Blue%20Suede%20%E2%80%94%20Hooked%20on%20a%20Feeling" target="_blank" rel="noopener noreferrer">Blue Suede — Hooked on a Feeling</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="blues traveler" data-title="runaround">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Blues%20Traveler%20%E2%80%94%20Runaround" target="_blank" rel="noopener noreferrer">Blues Traveler — Runaround</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bob marley" data-title="get up stand up">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bob%20Marley%20%E2%80%94%20Get%20Up%20Stand%20Up" target="_blank" rel="noopener noreferrer">Bob Marley — Get Up Stand Up</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bob marley" data-title="no woman no cry">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bob%20Marley%20%E2%80%94%20No%20Woman%20No%20Cry" target="_blank" rel="noopener noreferrer">Bob Marley — No Woman No Cry</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bob marley" data-title="stir it up">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bob%20Marley%20%E2%80%94%20Stir%20it%20Up" target="_blank" rel="noopener noreferrer">Bob Marley — Stir it Up</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bob marley" data-title="redemption song">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bob%20Marley%20%E2%80%94%20Redemption%20Song" target="_blank" rel="noopener noreferrer">Bob Marley — Redemption Song</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bob seger" data-title="hollywood nights">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bob%20Seger%20%E2%80%94%20Hollywood%20Nights" target="_blank" rel="noopener noreferrer">Bob Seger — Hollywood Nights</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bob seger" data-title="main street">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bob%20Seger%20%E2%80%94%20Main%20Street" target="_blank" rel="noopener noreferrer">Bob Seger — Main Street</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bob seger" data-title="night moves">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bob%20Seger%20%E2%80%94%20Night%20Moves" target="_blank" rel="noopener noreferrer">Bob Seger — Night Moves</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bob seger" data-title="turn the page">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bob%20Seger%20%E2%80%94%20Turn%20the%20Page" target="_blank" rel="noopener noreferrer">Bob Seger — Turn the Page</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bon jovi" data-title="dead or alive">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bon%20Jovi%20%E2%80%94%20Dead%20or%20Alive" target="_blank" rel="noopener noreferrer">Bon Jovi — Dead or Alive</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bon jovi" data-title="i&#x27;ll be there for you">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bon%20Jovi%20%E2%80%94%20I%27ll%20Be%20There%20For%20You" target="_blank" rel="noopener noreferrer">Bon Jovi — I&#x27;ll Be There For You</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bon jovi" data-title="it&#x27;s my life">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bon%20Jovi%20%E2%80%94%20It%27s%20My%20Life" target="_blank" rel="noopener noreferrer">Bon Jovi — It&#x27;s My Life</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bon jovi" data-title="livin&#x27; on a prayer">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bon%20Jovi%20%E2%80%94%20Livin%27%20on%20a%20Prayer" target="_blank" rel="noopener noreferrer">Bon Jovi — Livin&#x27; on a Prayer</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bon jovi" data-title="never say goodbye">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bon%20Jovi%20%E2%80%94%20Never%20Say%20Goodbye" target="_blank" rel="noopener noreferrer">Bon Jovi — Never Say Goodbye</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bon jovi" data-title="runaway">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bon%20Jovi%20%E2%80%94%20Runaway" target="_blank" rel="noopener noreferrer">Bon Jovi — Runaway</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bon jovi" data-title="wanted dead or alive">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bon%20Jovi%20%E2%80%94%20Wanted%20Dead%20or%20Alive" target="_blank" rel="noopener noreferrer">Bon Jovi — Wanted Dead or Alive</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="britney spears" data-title="hit me baby (one more time)">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Britney%20Spears%20%E2%80%94%20Hit%20Me%20Baby%20%28One%20More%20Time%29" target="_blank" rel="noopener noreferrer">Britney Spears — Hit Me Baby (One More Time)</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bruce springsteen" data-title="glory days">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bruce%20Springsteen%20%E2%80%94%20Glory%20Days" target="_blank" rel="noopener noreferrer">Bruce Springsteen — Glory Days</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bruce springsteen" data-title="atlantic city">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bruce%20Springsteen%20%E2%80%94%20Atlantic%20City" target="_blank" rel="noopener noreferrer">Bruce Springsteen — Atlantic City</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bruce springsteen" data-title="hungry heart">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bruce%20Springsteen%20%E2%80%94%20Hungry%20Heart" target="_blank" rel="noopener noreferrer">Bruce Springsteen — Hungry Heart</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bruce springsteen" data-title="i&#x27;m on fire">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bruce%20Springsteen%20%E2%80%94%20I%27m%20On%20Fire" target="_blank" rel="noopener noreferrer">Bruce Springsteen — I&#x27;m On Fire</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bruce springsteen" data-title="santa claus is comin&#x27; to town">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bruce%20Springsteen%20%E2%80%94%20Santa%20Claus%20is%20Comin%27%20to%20Town" target="_blank" rel="noopener noreferrer">Bruce Springsteen — Santa Claus is Comin&#x27; to Town</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bruno mars" data-title="the lazy song">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bruno%20Mars%20%E2%80%94%20The%20Lazy%20Song" target="_blank" rel="noopener noreferrer">Bruno Mars — The Lazy Song</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bruno mars" data-title="just the way you are">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bruno%20Mars%20%E2%80%94%20Just%20the%20Way%20You%20Are" target="_blank" rel="noopener noreferrer">Bruno Mars — Just the Way You Are</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bruno mars" data-title="uptown funk">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bruno%20Mars%20%E2%80%94%20Uptown%20Funk" target="_blank" rel="noopener noreferrer">Bruno Mars — Uptown Funk</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bryan adams" data-title="summer of 69">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bryan%20Adams%20%E2%80%94%20Summer%20of%2069" target="_blank" rel="noopener noreferrer">Bryan Adams — Summer of 69</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bryan adams" data-title="cuts like a knife">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bryan%20Adams%20%E2%80%94%20Cuts%20Like%20a%20Knife" target="_blank" rel="noopener noreferrer">Bryan Adams — Cuts Like a Knife</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bryan adams" data-title="run to you">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bryan%20Adams%20%E2%80%94%20Run%20to%20You" target="_blank" rel="noopener noreferrer">Bryan Adams — Run to You</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="bush" data-title="machine head">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Bush%20%E2%80%94%20Machine%20Head" target="_blank" rel="noopener noreferrer">Bush — Machine Head</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="cat stevens" data-title="wild world">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Cat%20Stevens%20%E2%80%94%20Wild%20World" target="_blank" rel="noopener noreferrer">Cat Stevens — Wild World</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="ccr" data-title="bad moon rising">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20CCR%20%E2%80%94%20Bad%20Moon%20Rising" target="_blank" rel="noopener noreferrer">CCR — Bad Moon Rising</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="ccr" data-title="have you ever seen the rain?">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20CCR%20%E2%80%94%20Have%20You%20Ever%20Seen%20the%20Rain%3F" target="_blank" rel="noopener noreferrer">CCR — Have You Ever Seen the Rain?</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="ccr" data-title="born on the bayou">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20CCR%20%E2%80%94%20Born%20on%20the%20Bayou" target="_blank" rel="noopener noreferrer">CCR — Born on the Bayou</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="ccr" data-title="down on the corner">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20CCR%20%E2%80%94%20Down%20on%20the%20Corner" target="_blank" rel="noopener noreferrer">CCR — Down on the Corner</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="ccr" data-title="have you ever seen the rain?">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20CCR%20%E2%80%94%20Have%20You%20Ever%20Seen%20the%20Rain%3F" target="_blank" rel="noopener noreferrer">CCR — Have You Ever Seen the Rain?</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="ccr" data-title="who&#x27;ll stop the rain">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20CCR%20%E2%80%94%20Who%27ll%20Stop%20the%20Rain" target="_blank" rel="noopener noreferrer">CCR — Who&#x27;ll Stop the Rain</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="cheap trick" data-title="surrender">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Cheap%20Trick%20%E2%80%94%20Surrender" target="_blank" rel="noopener noreferrer">Cheap Trick — Surrender</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="cheap trick" data-title="i want you to want me">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Cheap%20Trick%20%E2%80%94%20I%20Want%20You%20to%20Want%20Me" target="_blank" rel="noopener noreferrer">Cheap Trick — I Want You to Want Me</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="chicago" data-title="saturday in the park">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Chicago%20%E2%80%94%20Saturday%20in%20the%20Park" target="_blank" rel="noopener noreferrer">Chicago — Saturday in the Park</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="chris cornell" data-title="like a stone">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Chris%20Cornell%20%E2%80%94%20Like%20a%20Stone" target="_blank" rel="noopener noreferrer">Chris Cornell — Like a Stone</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="chris stapleton" data-title="broken halos">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Chris%20Stapleton%20%E2%80%94%20Broken%20Halos" target="_blank" rel="noopener noreferrer">Chris Stapleton — Broken Halos</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="chris stapleton" data-title="tennessee whiskey">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Chris%20Stapleton%20%E2%80%94%20Tennessee%20Whiskey" target="_blank" rel="noopener noreferrer">Chris Stapleton — Tennessee Whiskey</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="chris stapleton" data-title="white horse">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Chris%20Stapleton%20%E2%80%94%20White%20Horse" target="_blank" rel="noopener noreferrer">Chris Stapleton — White Horse</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="christopher cross" data-title="ride like the wind">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Christopher%20Cross%20%E2%80%94%20Ride%20Like%20the%20Wind" target="_blank" rel="noopener noreferrer">Christopher Cross — Ride Like the Wind</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="collective soul" data-title="shine">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Collective%20Soul%20%E2%80%94%20Shine" target="_blank" rel="noopener noreferrer">Collective Soul — Shine</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="csny" data-title="teach your children">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20CSNY%20%E2%80%94%20Teach%20Your%20Children" target="_blank" rel="noopener noreferrer">CSNY — Teach Your Children</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="dan fogelberg" data-title="same old auld lang syne">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Dan%20Fogelberg%20%E2%80%94%20Same%20old%20Auld%20Lang%20Syne" target="_blank" rel="noopener noreferrer">Dan Fogelberg — Same old Auld Lang Syne</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="darius rucker/old crow med. show" data-title="wagon wheel">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Darius%20Rucker/Old%20Crow%20Med.%20Show%20%E2%80%94%20Wagon%20Wheel" target="_blank" rel="noopener noreferrer">Darius Rucker/Old Crow Med. Show — Wagon Wheel</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="dave matthews" data-title="ants marching">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Dave%20Matthews%20%E2%80%94%20Ants%20Marching" target="_blank" rel="noopener noreferrer">Dave Matthews — Ants Marching</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="dave matthews band" data-title="you and me">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Dave%20Matthews%20Band%20%E2%80%94%20You%20and%20Me" target="_blank" rel="noopener noreferrer">Dave Matthews Band — You and Me</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="david bowie" data-title="space oddity (aka &quot;major tom&quot;">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20David%20Bowie%20%E2%80%94%20Space%20Oddity%20%28aka%20%22Major%20Tom%22" target="_blank" rel="noopener noreferrer">David Bowie — Space Oddity (aka &quot;Major Tom&quot;</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="david bowie" data-title="modern love">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20David%20Bowie%20%E2%80%94%20Modern%20Love" target="_blank" rel="noopener noreferrer">David Bowie — Modern Love</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="david bowie" data-title="suffragette city">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20David%20Bowie%20%E2%80%94%20Suffragette%20City" target="_blank" rel="noopener noreferrer">David Bowie — Suffragette City</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="dead or alive" data-title="right round">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Dead%20or%20Alive%20%E2%80%94%20Right%20Round" target="_blank" rel="noopener noreferrer">Dead or Alive — Right Round</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="deep blue something" data-title="breakfast @ tiffany&#x27;s">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Deep%20Blue%20Something%20%E2%80%94%20Breakfast%20%40%20Tiffany%27s" target="_blank" rel="noopener noreferrer">Deep Blue Something — Breakfast @ Tiffany&#x27;s</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="derek and the dominoes" data-title="little wing">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Derek%20and%20The%20Dominoes%20%E2%80%94%20Little%20Wing" target="_blank" rel="noopener noreferrer">Derek and The Dominoes — Little Wing</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="devo" data-title="whip it">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Devo%20%E2%80%94%20Whip%20It" target="_blank" rel="noopener noreferrer">Devo — Whip It</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="dion" data-title="runaround sue">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Dion%20%E2%80%94%20Runaround%20Sue" target="_blank" rel="noopener noreferrer">Dion — Runaround Sue</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="dire straits" data-title="sultans of swing">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Dire%20Straits%20%E2%80%94%20Sultans%20of%20Swing" target="_blank" rel="noopener noreferrer">Dire Straits — Sultans of Swing</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="dispatch" data-title="carry you">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Dispatch%20%E2%80%94%20Carry%20You" target="_blank" rel="noopener noreferrer">Dispatch — Carry You</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="dobie gray" data-title="drift away">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Dobie%20Gray%20%E2%80%94%20Drift%20Away" target="_blank" rel="noopener noreferrer">Dobie Gray — Drift Away</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="don henley" data-title="boys of summer">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Don%20Henley%20%E2%80%94%20Boys%20of%20Summer" target="_blank" rel="noopener noreferrer">Don Henley — Boys of Summer</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="don mclean" data-title="american pie">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Don%20McLean%20%E2%80%94%20American%20Pie" target="_blank" rel="noopener noreferrer">Don McLean — American Pie</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="donna summer" data-title="bad girls">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Donna%20Summer%20%E2%80%94%20Bad%20Girls" target="_blank" rel="noopener noreferrer">Donna Summer — Bad Girls</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="dubliners" data-title="wild rover">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Dubliners%20%E2%80%94%20Wild%20Rover" target="_blank" rel="noopener noreferrer">Dubliners — Wild Rover</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="dubliners" data-title="whiskey in the jar">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Dubliners%20%E2%80%94%20Whiskey%20in%20the%20Jar" target="_blank" rel="noopener noreferrer">Dubliners — Whiskey in the Jar</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="duran duran" data-title="hungry like the wolf">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Duran%20Duran%20%E2%80%94%20Hungry%20Like%20the%20Wolf" target="_blank" rel="noopener noreferrer">Duran Duran — Hungry Like the Wolf</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="eagles" data-title="desperado">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Eagles%20%E2%80%94%20Desperado" target="_blank" rel="noopener noreferrer">Eagles — Desperado</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="eagles" data-title="take it easy">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Eagles%20%E2%80%94%20Take%20It%20Easy" target="_blank" rel="noopener noreferrer">Eagles — Take It Easy</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="eagles" data-title="hotel california">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Eagles%20%E2%80%94%20Hotel%20California" target="_blank" rel="noopener noreferrer">Eagles — Hotel California</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="eagles" data-title="heartache tonight">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Eagles%20%E2%80%94%20Heartache%20Tonight" target="_blank" rel="noopener noreferrer">Eagles — Heartache Tonight</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="eagles" data-title="already gone">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Eagles%20%E2%80%94%20Already%20Gone" target="_blank" rel="noopener noreferrer">Eagles — Already Gone</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="eagles" data-title="lyin&#x27; eyes">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Eagles%20%E2%80%94%20Lyin%27%20Eyes" target="_blank" rel="noopener noreferrer">Eagles — Lyin&#x27; Eyes</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="ed sheeran" data-title="wake me up">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Ed%20Sheeran%20%E2%80%94%20Wake%20Me%20Up" target="_blank" rel="noopener noreferrer">Ed Sheeran — Wake Me Up</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="ed sheeran" data-title="thinking out loud">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Ed%20Sheeran%20%E2%80%94%20Thinking%20out%20Loud" target="_blank" rel="noopener noreferrer">Ed Sheeran — Thinking out Loud</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="ed sheeran" data-title="castle on the hill">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Ed%20Sheeran%20%E2%80%94%20Castle%20on%20the%20Hill" target="_blank" rel="noopener noreferrer">Ed Sheeran — Castle on the Hill</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="ed sheeran" data-title="perfect">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Ed%20Sheeran%20%E2%80%94%20Perfect" target="_blank" rel="noopener noreferrer">Ed Sheeran — Perfect</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="ed sheeran" data-title="galway girl">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Ed%20Sheeran%20%E2%80%94%20Galway%20Girl" target="_blank" rel="noopener noreferrer">Ed Sheeran — Galway Girl</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="ed sheeran" data-title="shape of you">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Ed%20Sheeran%20%E2%80%94%20Shape%20of%20You" target="_blank" rel="noopener noreferrer">Ed Sheeran — Shape of You</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="eddie money" data-title="take me home tonight">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Eddie%20Money%20%E2%80%94%20Take%20Me%20Home%20Tonight" target="_blank" rel="noopener noreferrer">Eddie Money — Take Me Home Tonight</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="elton john" data-title="your song">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Elton%20John%20%E2%80%94%20Your%20Song" target="_blank" rel="noopener noreferrer">Elton John — Your Song</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="elton john" data-title="tiny dancer">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Elton%20John%20%E2%80%94%20Tiny%20Dancer" target="_blank" rel="noopener noreferrer">Elton John — Tiny Dancer</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="elton john" data-title="crocodile rock">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Elton%20John%20%E2%80%94%20Crocodile%20Rock" target="_blank" rel="noopener noreferrer">Elton John — Crocodile Rock</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="elvis presley" data-title="suspicious minds">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Elvis%20Presley%20%E2%80%94%20Suspicious%20Minds" target="_blank" rel="noopener noreferrer">Elvis Presley — Suspicious Minds</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="elvis presley" data-title="that&#x27;s alright, mama">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Elvis%20Presley%20%E2%80%94%20That%27s%20Alright%2C%20Mama" target="_blank" rel="noopener noreferrer">Elvis Presley — That&#x27;s Alright, Mama</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="elvis presley" data-title="blue suede shoes">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Elvis%20Presley%20%E2%80%94%20Blue%20Suede%20Shoes" target="_blank" rel="noopener noreferrer">Elvis Presley — Blue Suede Shoes</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="erasure" data-title="a little respect">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Erasure%20%E2%80%94%20A%20Little%20Respect" target="_blank" rel="noopener noreferrer">Erasure — A Little Respect</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="erasure" data-title="a little respect">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Erasure%20%E2%80%94%20A%20Little%20Respect" target="_blank" rel="noopener noreferrer">Erasure — A Little Respect</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="eric clapton" data-title="before you accuse me">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Eric%20Clapton%20%E2%80%94%20Before%20You%20Accuse%20Me" target="_blank" rel="noopener noreferrer">Eric Clapton — Before You Accuse Me</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="eric clapton/cream" data-title="cocaine">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Eric%20Clapton/Cream%20%E2%80%94%20Cocaine" target="_blank" rel="noopener noreferrer">Eric Clapton/Cream — Cocaine</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="eric clapton/cream" data-title="crossroads">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Eric%20Clapton/Cream%20%E2%80%94%20Crossroads" target="_blank" rel="noopener noreferrer">Eric Clapton/Cream — Crossroads</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="eric clapton/cream" data-title="white room">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Eric%20Clapton/Cream%20%E2%80%94%20White%20Room" target="_blank" rel="noopener noreferrer">Eric Clapton/Cream — White Room</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="eric clapton/cream" data-title="wonderful tonight">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Eric%20Clapton/Cream%20%E2%80%94%20Wonderful%20Tonight" target="_blank" rel="noopener noreferrer">Eric Clapton/Cream — Wonderful Tonight</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="eric clapton/cream" data-title="tales of brave ulysses">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Eric%20Clapton/Cream%20%E2%80%94%20Tales%20of%20Brave%20Ulysses" target="_blank" rel="noopener noreferrer">Eric Clapton/Cream — Tales of Brave Ulysses</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="eurythmics" data-title="here comes the rain again">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Eurythmics%20%E2%80%94%20Here%20Comes%20the%20Rain%20Again" target="_blank" rel="noopener noreferrer">Eurythmics — Here Comes the Rain Again</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="eve 6" data-title="inside out">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Eve%206%20%E2%80%94%20Inside%20Out" target="_blank" rel="noopener noreferrer">Eve 6 — Inside Out</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="everlast" data-title="what it&#x27;s like">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Everlast%20%E2%80%94%20What%20It%27s%20Like" target="_blank" rel="noopener noreferrer">Everlast — What It&#x27;s Like</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="everlast" data-title="put your lights on">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Everlast%20%E2%80%94%20Put%20Your%20Lights%20On" target="_blank" rel="noopener noreferrer">Everlast — Put Your Lights On</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="everlast" data-title="what it&#x27;s like">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Everlast%20%E2%80%94%20What%20It%27s%20Like" target="_blank" rel="noopener noreferrer">Everlast — What It&#x27;s Like</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="everlast/carlos santana" data-title="put your lights on">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Everlast/Carlos%20Santana%20%E2%80%94%20Put%20Your%20Lights%20On" target="_blank" rel="noopener noreferrer">Everlast/Carlos Santana — Put Your Lights On</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="fleetwood mac" data-title="go your own way">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Fleetwood%20Mac%20%E2%80%94%20Go%20Your%20Own%20Way" target="_blank" rel="noopener noreferrer">Fleetwood Mac — Go Your Own Way</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="fleetwood mac" data-title="landslide">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Fleetwood%20Mac%20%E2%80%94%20Landslide" target="_blank" rel="noopener noreferrer">Fleetwood Mac — Landslide</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="flock of seagulls" data-title="i ran so far away">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Flock%20of%20Seagulls%20%E2%80%94%20I%20Ran%20So%20Far%20Away" target="_blank" rel="noopener noreferrer">Flock of Seagulls — I Ran So Far Away</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="foo fighters" data-title="everlong">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Foo%20Fighters%20%E2%80%94%20Everlong" target="_blank" rel="noopener noreferrer">Foo Fighters — Everlong</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="foreigner" data-title="juke box hero">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Foreigner%20%E2%80%94%20Juke%20Box%20Hero" target="_blank" rel="noopener noreferrer">Foreigner — Juke Box Hero</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="foster the people" data-title="pumped up kicks">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Foster%20the%20People%20%E2%80%94%20Pumped%20Up%20Kicks" target="_blank" rel="noopener noreferrer">Foster the People — Pumped Up Kicks</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="frank sinatra" data-title="fly me to the moon">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Frank%20Sinatra%20%E2%80%94%20Fly%20Me%20to%20the%20Moon" target="_blank" rel="noopener noreferrer">Frank Sinatra — Fly Me to the Moon</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="garth brooks" data-title="friends in low places">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Garth%20Brooks%20%E2%80%94%20Friends%20in%20Low%20Places" target="_blank" rel="noopener noreferrer">Garth Brooks — Friends in Low Places</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="gerry rafferty" data-title="baker street">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Gerry%20Rafferty%20%E2%80%94%20Baker%20Street" target="_blank" rel="noopener noreferrer">Gerry Rafferty — Baker Street</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="gin blossoms" data-title="hey jealousy">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Gin%20Blossoms%20%E2%80%94%20Hey%20Jealousy" target="_blank" rel="noopener noreferrer">Gin Blossoms — Hey Jealousy</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="gordon lightfoot" data-title="sundown">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Gordon%20Lightfoot%20%E2%80%94%20Sundown" target="_blank" rel="noopener noreferrer">Gordon Lightfoot — Sundown</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="gordon lightfoot" data-title="wreck of the edmund fitzgerald">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Gordon%20Lightfoot%20%E2%80%94%20Wreck%20of%20the%20Edmund%20Fitzgerald" target="_blank" rel="noopener noreferrer">Gordon Lightfoot — Wreck of the Edmund Fitzgerald</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="grateful dead" data-title="truckin">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Grateful%20Dead%20%E2%80%94%20Truckin" target="_blank" rel="noopener noreferrer">Grateful Dead — Truckin</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="grateful dead" data-title="casey jones">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Grateful%20Dead%20%E2%80%94%20Casey%20Jones" target="_blank" rel="noopener noreferrer">Grateful Dead — Casey Jones</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="grateful dead" data-title="uncle john&#x27;s band">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Grateful%20Dead%20%E2%80%94%20Uncle%20John%27s%20Band" target="_blank" rel="noopener noreferrer">Grateful Dead — Uncle John&#x27;s Band</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="grateful dead" data-title="friend of the devil">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Grateful%20Dead%20%E2%80%94%20Friend%20of%20the%20Devil" target="_blank" rel="noopener noreferrer">Grateful Dead — Friend of the Devil</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="grateful dead" data-title="ripple">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Grateful%20Dead%20%E2%80%94%20Ripple" target="_blank" rel="noopener noreferrer">Grateful Dead — Ripple</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="green day" data-title="basket case">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Green%20Day%20%E2%80%94%20Basket%20Case" target="_blank" rel="noopener noreferrer">Green Day — Basket Case</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="green day" data-title="good riddance">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Green%20Day%20%E2%80%94%20Good%20Riddance" target="_blank" rel="noopener noreferrer">Green Day — Good Riddance</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="greg kihn band" data-title="the break-up song">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Greg%20Kihn%20Band%20%E2%80%94%20The%20Break-Up%20Song" target="_blank" rel="noopener noreferrer">Greg Kihn Band — The Break-Up Song</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="hootie and the blowfish" data-title="hold my hand">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Hootie%20and%20The%20Blowfish%20%E2%80%94%20Hold%20My%20Hand" target="_blank" rel="noopener noreferrer">Hootie and The Blowfish — Hold My Hand</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="imagine dragons" data-title="radioactive">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Imagine%20Dragons%20%E2%80%94%20Radioactive" target="_blank" rel="noopener noreferrer">Imagine Dragons — Radioactive</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="j geils band" data-title="centerfold">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20J%20Geils%20Band%20%E2%80%94%20Centerfold" target="_blank" rel="noopener noreferrer">J Geils Band — Centerfold</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="jack johnson" data-title="better together">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Jack%20Johnson%20%E2%80%94%20Better%20Together" target="_blank" rel="noopener noreferrer">Jack Johnson — Better Together</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="jack johnson" data-title="upside down">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Jack%20Johnson%20%E2%80%94%20Upside%20Down" target="_blank" rel="noopener noreferrer">Jack Johnson — Upside Down</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="james" data-title="laid">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20James%20%E2%80%94%20Laid" target="_blank" rel="noopener noreferrer">James — Laid</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="jason aldean" data-title="crazy town">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Jason%20Aldean%20%E2%80%94%20Crazy%20Town" target="_blank" rel="noopener noreferrer">Jason Aldean — Crazy Town</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="jason mraz" data-title="i&#x27;m yours">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Jason%20Mraz%20%E2%80%94%20I%27m%20Yours" target="_blank" rel="noopener noreferrer">Jason Mraz — I&#x27;m Yours</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="jason mraz" data-title="i won&#x27;t give up">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Jason%20Mraz%20%E2%80%94%20I%20Won%27t%20Give%20Up" target="_blank" rel="noopener noreferrer">Jason Mraz — I Won&#x27;t Give Up</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="jason mraz" data-title="the remedy">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Jason%20Mraz%20%E2%80%94%20The%20Remedy" target="_blank" rel="noopener noreferrer">Jason Mraz — The Remedy</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="jay-z" data-title="empire state of mind">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Jay-Z%20%E2%80%94%20Empire%20State%20of%20Mind" target="_blank" rel="noopener noreferrer">Jay-Z — Empire State of Mind</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="jc mellencamp" data-title="hurts so good">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20JC%20Mellencamp%20%E2%80%94%20Hurts%20So%20Good" target="_blank" rel="noopener noreferrer">JC Mellencamp — Hurts So Good</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="jc mellencamp" data-title="jack and diane">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20JC%20Mellencamp%20%E2%80%94%20Jack%20and%20Diane" target="_blank" rel="noopener noreferrer">JC Mellencamp — Jack and Diane</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="jc mellencamp" data-title="pink houses">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20JC%20Mellencamp%20%E2%80%94%20Pink%20Houses" target="_blank" rel="noopener noreferrer">JC Mellencamp — Pink Houses</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="jelly roll" data-title="save me">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Jelly%20Roll%20%E2%80%94%20Save%20Me" target="_blank" rel="noopener noreferrer">Jelly Roll — Save Me</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="jelly roll" data-title="need a favor">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Jelly%20Roll%20%E2%80%94%20Need%20a%20Favor" target="_blank" rel="noopener noreferrer">Jelly Roll — Need a Favor</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="jimi hendrix" data-title="all along the watchtower">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Jimi%20Hendrix%20%E2%80%94%20All%20Along%20the%20Watchtower" target="_blank" rel="noopener noreferrer">Jimi Hendrix — All Along the Watchtower</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="jimmy buffet" data-title="margaritaville">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Jimmy%20Buffet%20%E2%80%94%20Margaritaville" target="_blank" rel="noopener noreferrer">Jimmy Buffet — Margaritaville</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="jimmy buffet" data-title="cheeseburger in paradise">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Jimmy%20Buffet%20%E2%80%94%20Cheeseburger%20in%20Paradise" target="_blank" rel="noopener noreferrer">Jimmy Buffet — Cheeseburger in Paradise</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="jimmy eat world" data-title="middle, the">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Jimmy%20Eat%20World%20%E2%80%94%20Middle%2C%20The" target="_blank" rel="noopener noreferrer">Jimmy Eat World — Middle, The</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="joe cocker" data-title="the letter">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Joe%20Cocker%20%E2%80%94%20The%20Letter" target="_blank" rel="noopener noreferrer">Joe Cocker — The Letter</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="joe cocker/box tops" data-title="the letter">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Joe%20Cocker/Box%20Tops%20%E2%80%94%20The%20Letter" target="_blank" rel="noopener noreferrer">Joe Cocker/Box Tops — The Letter</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="john denver" data-title="country road (west virginia)">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20John%20Denver%20%E2%80%94%20Country%20Road%20%28West%20Virginia%29" target="_blank" rel="noopener noreferrer">John Denver — Country Road (West Virginia)</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="john mayer" data-title="waiting on the world to change">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20John%20Mayer%20%E2%80%94%20Waiting%20on%20the%20World%20to%20Change" target="_blank" rel="noopener noreferrer">John Mayer — Waiting on the World to Change</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="john mayer" data-title="dreaming with a broken heart">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20John%20Mayer%20%E2%80%94%20Dreaming%20with%20a%20Broken%20Heart" target="_blank" rel="noopener noreferrer">John Mayer — Dreaming with a Broken Heart</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="johnny cash" data-title="folsom prison blues">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Johnny%20Cash%20%E2%80%94%20Folsom%20Prison%20Blues" target="_blank" rel="noopener noreferrer">Johnny Cash — Folsom Prison Blues</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="johnny cash" data-title="i walk the line">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Johnny%20Cash%20%E2%80%94%20I%20Walk%20The%20Line" target="_blank" rel="noopener noreferrer">Johnny Cash — I Walk The Line</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="johnny cash" data-title="ring of fire">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Johnny%20Cash%20%E2%80%94%20Ring%20of%20Fire" target="_blank" rel="noopener noreferrer">Johnny Cash — Ring of Fire</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="johnny cash" data-title="a boy named sue">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Johnny%20Cash%20%E2%80%94%20A%20Boy%20Named%20Sue" target="_blank" rel="noopener noreferrer">Johnny Cash — A Boy Named Sue</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="johnny cash" data-title="cocaine blues">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Johnny%20Cash%20%E2%80%94%20Cocaine%20Blues" target="_blank" rel="noopener noreferrer">Johnny Cash — Cocaine Blues</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="journey" data-title="anyway you want it">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Journey%20%E2%80%94%20Anyway%20You%20Want%20it" target="_blank" rel="noopener noreferrer">Journey — Anyway You Want it</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="journey" data-title="don&#x27;t stop believin">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Journey%20%E2%80%94%20Don%27t%20Stop%20Believin" target="_blank" rel="noopener noreferrer">Journey — Don&#x27;t Stop Believin</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="kenny chesney" data-title="beer in mexico">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Kenny%20Chesney%20%E2%80%94%20Beer%20in%20Mexico" target="_blank" rel="noopener noreferrer">Kenny Chesney — Beer in Mexico</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="kenny chesney" data-title="american kids">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Kenny%20Chesney%20%E2%80%94%20American%20Kids" target="_blank" rel="noopener noreferrer">Kenny Chesney — American Kids</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="kenny rogers" data-title="the gambler">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Kenny%20Rogers%20%E2%80%94%20The%20Gambler" target="_blank" rel="noopener noreferrer">Kenny Rogers — The Gambler</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="kid rock" data-title="all summer long">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Kid%20Rock%20%E2%80%94%20All%20Summer%20Long" target="_blank" rel="noopener noreferrer">Kid Rock — All Summer Long</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="kings of leon" data-title="sex on fire">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Kings%20Of%20Leon%20%E2%80%94%20Sex%20on%20Fire" target="_blank" rel="noopener noreferrer">Kings Of Leon — Sex on Fire</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="kings of leon" data-title="use somebody">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Kings%20of%20Leon%20%E2%80%94%20Use%20Somebody" target="_blank" rel="noopener noreferrer">Kings of Leon — Use Somebody</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="kip moore" data-title="hey pretty girl">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Kip%20Moore%20%E2%80%94%20Hey%20Pretty%20Girl" target="_blank" rel="noopener noreferrer">Kip Moore — Hey Pretty Girl</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="kip moore" data-title="somethin&#x27; bout a truck">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Kip%20Moore%20%E2%80%94%20Somethin%27%20Bout%20a%20Truck" target="_blank" rel="noopener noreferrer">Kip Moore — Somethin&#x27; Bout a Truck</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="kiss" data-title="beth">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20KISS%20%E2%80%94%20Beth" target="_blank" rel="noopener noreferrer">KISS — Beth</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="kiss" data-title="hard luck woman">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20KISS%20%E2%80%94%20Hard%20Luck%20Woman" target="_blank" rel="noopener noreferrer">KISS — Hard Luck Woman</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="led zep" data-title="fool in the rain">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Led%20Zep%20%E2%80%94%20Fool%20in%20the%20Rain" target="_blank" rel="noopener noreferrer">Led Zep — Fool in the Rain</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="led zeppelin" data-title="babe, i&#x27;m gonna leave you">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Led%20Zeppelin%20%E2%80%94%20Babe%2C%20I%27m%20Gonna%20Leave%20You" target="_blank" rel="noopener noreferrer">Led Zeppelin — Babe, I&#x27;m Gonna Leave You</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="led zeppelin" data-title="going to california">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Led%20Zeppelin%20%E2%80%94%20Going%20to%20California" target="_blank" rel="noopener noreferrer">Led Zeppelin — Going to California</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="lit" data-title="own worst enemy">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Lit%20%E2%80%94%20Own%20Worst%20Enemy" target="_blank" rel="noopener noreferrer">Lit — Own Worst Enemy</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="little feat" data-title="dixie chicken">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Little%20Feat%20%E2%80%94%20Dixie%20Chicken" target="_blank" rel="noopener noreferrer">Little Feat — Dixie Chicken</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="looking glass" data-title="brandy">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Looking%20Glass%20%E2%80%94%20Brandy" target="_blank" rel="noopener noreferrer">Looking Glass — Brandy</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="louis armstrong" data-title="what a wonderful world">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Louis%20Armstrong%20%E2%80%94%20What%20A%20Wonderful%20World" target="_blank" rel="noopener noreferrer">Louis Armstrong — What A Wonderful World</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="luke bryan" data-title="country girl">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Luke%20Bryan%20%E2%80%94%20Country%20Girl" target="_blank" rel="noopener noreferrer">Luke Bryan — Country Girl</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="luke bryan" data-title="i don&#x27;t want this night to end">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Luke%20Bryan%20%E2%80%94%20I%20Don%27t%20Want%20This%20Night%20to%20End" target="_blank" rel="noopener noreferrer">Luke Bryan — I Don&#x27;t Want This Night to End</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="lumineers" data-title="ho hey">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Lumineers%20%E2%80%94%20Ho%20Hey" target="_blank" rel="noopener noreferrer">Lumineers — Ho Hey</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="lynyrd skynyrd" data-title="freebird">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Lynyrd%20Skynyrd%20%E2%80%94%20Freebird" target="_blank" rel="noopener noreferrer">Lynyrd Skynyrd — Freebird</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="lynyrd skynyrd" data-title="gimme three steps">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Lynyrd%20Skynyrd%20%E2%80%94%20Gimme%20Three%20Steps" target="_blank" rel="noopener noreferrer">Lynyrd Skynyrd — Gimme Three Steps</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="lynyrd skynyrd" data-title="simple man">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Lynyrd%20Skynyrd%20%E2%80%94%20Simple%20Man" target="_blank" rel="noopener noreferrer">Lynyrd Skynyrd — Simple Man</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="lynyrd skynyrd" data-title="sweet home alabama">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Lynyrd%20Skynyrd%20%E2%80%94%20Sweet%20Home%20Alabama" target="_blank" rel="noopener noreferrer">Lynyrd Skynyrd — Sweet Home Alabama</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="marc cohn" data-title="walking in memphis">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Marc%20Cohn%20%E2%80%94%20Walking%20in%20Memphis" target="_blank" rel="noopener noreferrer">Marc Cohn — Walking in Memphis</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="marshall tucker" data-title="can&#x27;t you see">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Marshall%20Tucker%20%E2%80%94%20Can%27t%20You%20See" target="_blank" rel="noopener noreferrer">Marshall Tucker — Can&#x27;t You See</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="men at work" data-title="down under">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Men%20at%20Work%20%E2%80%94%20Down%20Under" target="_blank" rel="noopener noreferrer">Men at Work — Down Under</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="michael jackson" data-title="dirty diana">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Michael%20Jackson%20%E2%80%94%20Dirty%20Diana" target="_blank" rel="noopener noreferrer">Michael Jackson — Dirty Diana</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="michael jackson" data-title="billie jean">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Michael%20Jackson%20%E2%80%94%20Billie%20Jean" target="_blank" rel="noopener noreferrer">Michael Jackson — Billie Jean</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="michael jackson/j5" data-title="i want you back">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Michael%20Jackson/J5%20%E2%80%94%20I%20Want%20You%20Back" target="_blank" rel="noopener noreferrer">Michael Jackson/J5 — I Want You Back</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="mr. big" data-title="to be with you">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Mr.%20Big%20%E2%80%94%20To%20Be%20With%20You" target="_blank" rel="noopener noreferrer">Mr. Big — To Be With You</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="mumford &amp; sons" data-title="little lion man">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Mumford%20%26%20Sons%20%E2%80%94%20Little%20Lion%20Man" target="_blank" rel="noopener noreferrer">Mumford &amp; Sons — Little Lion Man</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="neil diamond" data-title="sweet caroline">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Neil%20Diamond%20%E2%80%94%20Sweet%20Caroline" target="_blank" rel="noopener noreferrer">Neil Diamond — Sweet Caroline</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="nick lowe" data-title="cruel to be kind">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Nick%20Lowe%20%E2%80%94%20Cruel%20to%20Be%20Kind" target="_blank" rel="noopener noreferrer">Nick Lowe — Cruel to Be Kind</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="night ranger" data-title="sister christian">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Night%20Ranger%20%E2%80%94%20Sister%20Christian" target="_blank" rel="noopener noreferrer">Night Ranger — Sister Christian</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="nirvana" data-title="come as you are">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Nirvana%20%E2%80%94%20Come%20As%20You%20Are" target="_blank" rel="noopener noreferrer">Nirvana — Come As You Are</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="nsync" data-title="bye bye bye">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20NSYNC%20%E2%80%94%20Bye%20Bye%20Bye" target="_blank" rel="noopener noreferrer">NSYNC — Bye Bye Bye</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="oasis" data-title="wonderwall">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Oasis%20%E2%80%94%20Wonderwall" target="_blank" rel="noopener noreferrer">Oasis — Wonderwall</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="one republic" data-title="good life">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20One%20Republic%20%E2%80%94%20Good%20Life" target="_blank" rel="noopener noreferrer">One Republic — Good Life</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="otis redding" data-title="sitting on the dock of the bay">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Otis%20Redding%20%E2%80%94%20Sitting%20on%20the%20Dock%20of%20the%20Bay" target="_blank" rel="noopener noreferrer">Otis Redding — Sitting on the Dock of the Bay</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="otis redding" data-title="that&#x27;s how strong my love is">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Otis%20Redding%20%E2%80%94%20That%27s%20How%20Strong%20My%20Love%20Is" target="_blank" rel="noopener noreferrer">Otis Redding — That&#x27;s How Strong My Love Is</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="outkast" data-title="hey ya!">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Outkast%20%E2%80%94%20Hey%20Ya%21" target="_blank" rel="noopener noreferrer">Outkast — Hey Ya!</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="pat mcguire band" data-title="you&#x27;re so beautiful">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Pat%20McGuire%20Band%20%E2%80%94%20You%27re%20So%20Beautiful" target="_blank" rel="noopener noreferrer">Pat McGuire Band — You&#x27;re So Beautiful</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="paul simon" data-title="me and julio">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Paul%20Simon%20%E2%80%94%20Me%20and%20Julio" target="_blank" rel="noopener noreferrer">Paul Simon — Me and Julio</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="paul simon" data-title="kodachrome">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Paul%20Simon%20%E2%80%94%20Kodachrome" target="_blank" rel="noopener noreferrer">Paul Simon — Kodachrome</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="pearl jam" data-title="alive">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Pearl%20Jam%20%E2%80%94%20Alive" target="_blank" rel="noopener noreferrer">Pearl Jam — Alive</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="peter gabriel" data-title="sledgehammer">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Peter%20Gabriel%20%E2%80%94%20Sledgehammer" target="_blank" rel="noopener noreferrer">Peter Gabriel — Sledgehammer</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="peter, paul &amp; mary" data-title="puff the magic dragon">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Peter%2C%20Paul%20%26%20Mary%20%E2%80%94%20Puff%20the%20Magic%20Dragon" target="_blank" rel="noopener noreferrer">Peter, Paul &amp; Mary — Puff the Magic Dragon</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="poison/bret michaels" data-title="every rose has its thorn">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Poison/Bret%20Michaels%20%E2%80%94%20Every%20Rose%20Has%20Its%20Thorn" target="_blank" rel="noopener noreferrer">Poison/Bret Michaels — Every Rose Has Its Thorn</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="police" data-title="message in a bottle">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Police%20%E2%80%94%20Message%20in%20a%20Bottle" target="_blank" rel="noopener noreferrer">Police — Message in a Bottle</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="prince" data-title="raspberry beret">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Prince%20%E2%80%94%20Raspberry%20Beret" target="_blank" rel="noopener noreferrer">Prince — Raspberry Beret</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="pure prairie league" data-title="amie">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Pure%20Prairie%20League%20%E2%80%94%20Amie" target="_blank" rel="noopener noreferrer">Pure Prairie League — Amie</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="queen" data-title="fat bottomed girls">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Queen%20%E2%80%94%20Fat%20Bottomed%20Girls" target="_blank" rel="noopener noreferrer">Queen — Fat Bottomed Girls</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="ray lamontagne" data-title="crazy">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Ray%20LaMontagne%20%E2%80%94%20Crazy" target="_blank" rel="noopener noreferrer">Ray LaMontagne — Crazy</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="ray lamontagne" data-title="jolene">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Ray%20Lamontagne%20%E2%80%94%20Jolene" target="_blank" rel="noopener noreferrer">Ray Lamontagne — Jolene</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="ringo starr" data-title="it don&#x27;t come easy">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Ringo%20Starr%20%E2%80%94%20It%20Don%27t%20Come%20Easy" target="_blank" rel="noopener noreferrer">Ringo Starr — It Don&#x27;t Come Easy</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="rod stewart" data-title="maggie may">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Rod%20Stewart%20%E2%80%94%20Maggie%20May" target="_blank" rel="noopener noreferrer">Rod Stewart — Maggie May</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="rod stewart" data-title="reason to believe">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Rod%20Stewart%20%E2%80%94%20Reason%20to%20Believe" target="_blank" rel="noopener noreferrer">Rod Stewart — Reason to Believe</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="rod stewart" data-title="every picture tells a story">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Rod%20Stewart%20%E2%80%94%20Every%20Picture%20Tells%20a%20Story" target="_blank" rel="noopener noreferrer">Rod Stewart — Every Picture Tells a Story</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="roling stones" data-title="angie">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Roling%20Stones%20%E2%80%94%20Angie" target="_blank" rel="noopener noreferrer">Roling Stones — Angie</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="rolling stones" data-title="honky tonk women">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Rolling%20Stones%20%E2%80%94%20Honky%20Tonk%20Women" target="_blank" rel="noopener noreferrer">Rolling Stones — Honky Tonk Women</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="rolling stones" data-title="paint it black">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Rolling%20Stones%20%E2%80%94%20Paint%20It%20Black" target="_blank" rel="noopener noreferrer">Rolling Stones — Paint It Black</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="rolling stones" data-title="sympathy for the devil">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Rolling%20Stones%20%E2%80%94%20Sympathy%20for%20the%20Devil" target="_blank" rel="noopener noreferrer">Rolling Stones — Sympathy for the Devil</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="rolling stones" data-title="you can&#x27;t always get what you want">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Rolling%20Stones%20%E2%80%94%20You%20Can%27t%20Always%20Get%20What%20You%20Want" target="_blank" rel="noopener noreferrer">Rolling Stones — You Can&#x27;t Always Get What You Want</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="rolling stones" data-title="gimme shelter">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Rolling%20Stones%20%E2%80%94%20Gimme%20Shelter" target="_blank" rel="noopener noreferrer">Rolling Stones — Gimme Shelter</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="rolling stones" data-title="beast of burden">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Rolling%20Stones%20%E2%80%94%20Beast%20of%20Burden" target="_blank" rel="noopener noreferrer">Rolling Stones — Beast of Burden</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="rolling stones" data-title="dead flowers">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Rolling%20Stones%20%E2%80%94%20Dead%20Flowers" target="_blank" rel="noopener noreferrer">Rolling Stones — Dead Flowers</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="rolling stones" data-title="tumbling dice">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Rolling%20Stones%20%E2%80%94%20Tumbling%20Dice" target="_blank" rel="noopener noreferrer">Rolling Stones — Tumbling Dice</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="rolling stones" data-title="wild horses">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Rolling%20Stones%20%E2%80%94%20Wild%20Horses" target="_blank" rel="noopener noreferrer">Rolling Stones — Wild Horses</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="romantics" data-title="what i like about you">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Romantics%20%E2%80%94%20What%20I%20Like%20About%20You" target="_blank" rel="noopener noreferrer">Romantics — What I Like About You</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="sam cooke" data-title="havin a party">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Sam%20Cooke%20%E2%80%94%20Havin%20a%20Party" target="_blank" rel="noopener noreferrer">Sam Cooke — Havin a Party</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="sam cooke" data-title="it&#x27;s been a long time comin&#x27;">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Sam%20Cooke%20%E2%80%94%20It%27s%20Been%20a%20Long%20Time%20Comin%27" target="_blank" rel="noopener noreferrer">Sam Cooke — It&#x27;s Been a Long Time Comin&#x27;</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="sam smith" data-title="stay with me">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Sam%20Smith%20%E2%80%94%20Stay%20With%20Me" target="_blank" rel="noopener noreferrer">Sam Smith — Stay With Me</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="seals and crofts" data-title="summer breeze">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Seals%20and%20Crofts%20%E2%80%94%20Summer%20Breeze" target="_blank" rel="noopener noreferrer">Seals and Crofts — Summer Breeze</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="semisonic" data-title="closing time">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Semisonic%20%E2%80%94%20Closing%20Time" target="_blank" rel="noopener noreferrer">Semisonic — Closing Time</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="seven mary three" data-title="cumbersome">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Seven%20Mary%20Three%20%E2%80%94%20Cumbersome" target="_blank" rel="noopener noreferrer">Seven Mary Three — Cumbersome</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="shilelagh law" data-title="christmas in new york">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Shilelagh%20Law%20%E2%80%94%20Christmas%20in%20New%20York" target="_blank" rel="noopener noreferrer">Shilelagh Law — Christmas in New York</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="simon and garfunkel" data-title="mrs. robinson">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Simon%20and%20Garfunkel%20%E2%80%94%20Mrs.%20Robinson" target="_blank" rel="noopener noreferrer">Simon and Garfunkel — Mrs. Robinson</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="sister hazel" data-title="all for you">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Sister%20Hazel%20%E2%80%94%20All%20for%20You" target="_blank" rel="noopener noreferrer">Sister Hazel — All for You</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="soft cell" data-title="tainted love">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Soft%20Cell%20%E2%80%94%20Tainted%20Love" target="_blank" rel="noopener noreferrer">Soft Cell — Tainted Love</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="soggy bottom boys" data-title="man of constant sorrow">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Soggy%20Bottom%20Boys%20%E2%80%94%20Man%20of%20Constant%20Sorrow" target="_blank" rel="noopener noreferrer">Soggy Bottom Boys — Man of Constant Sorrow</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="spin doctors" data-title="two princes">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Spin%20Doctors%20%E2%80%94%20Two%20Princes" target="_blank" rel="noopener noreferrer">Spin Doctors — Two Princes</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="stealer&#x27;s wheel" data-title="stuck in the middle">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Stealer%27s%20Wheel%20%E2%80%94%20Stuck%20in%20the%20Middle" target="_blank" rel="noopener noreferrer">Stealer&#x27;s Wheel — Stuck in the Middle</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="steve miller" data-title="take the money and run">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Steve%20Miller%20%E2%80%94%20Take%20the%20Money%20and%20Run" target="_blank" rel="noopener noreferrer">Steve Miller — Take the Money and Run</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="steve miller" data-title="the joker">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Steve%20Miller%20%E2%80%94%20The%20Joker" target="_blank" rel="noopener noreferrer">Steve Miller — The Joker</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="steve miller" data-title="fly like an eagle">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Steve%20Miller%20%E2%80%94%20Fly%20Like%20An%20Eagle" target="_blank" rel="noopener noreferrer">Steve Miller — Fly Like An Eagle</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="sublime" data-title="what i got">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Sublime%20%E2%80%94%20What%20I%20Got" target="_blank" rel="noopener noreferrer">Sublime — What I Got</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="supertramp" data-title="give a little bit">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Supertramp%20%E2%80%94%20Give%20a%20Little%20Bit" target="_blank" rel="noopener noreferrer">Supertramp — Give a Little Bit</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="temptations" data-title="ain&#x27;t too proud to beg">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Temptations%20%E2%80%94%20Ain%27t%20Too%20Proud%20to%20Beg" target="_blank" rel="noopener noreferrer">Temptations — Ain&#x27;t Too Proud to Beg</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="terence trent d&#x27;arby" data-title="wishing well">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Terence%20Trent%20D%27Arby%20%E2%80%94%20Wishing%20Well" target="_blank" rel="noopener noreferrer">Terence Trent D&#x27;Arby — Wishing Well</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the band" data-title="the weight">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Band%20%E2%80%94%20The%20Weight" target="_blank" rel="noopener noreferrer">The Band — The Weight</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the band" data-title="up on cripple creek">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Band%20%E2%80%94%20Up%20on%20Cripple%20Creek" target="_blank" rel="noopener noreferrer">The Band — Up on Cripple Creek</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the cars" data-title="just what i needed">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Cars%20%E2%80%94%20Just%20What%20I%20Needed" target="_blank" rel="noopener noreferrer">The Cars — Just What I Needed</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the cure" data-title="just like heaven">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Cure%20%E2%80%94%20Just%20Like%20Heaven" target="_blank" rel="noopener noreferrer">The Cure — Just Like Heaven</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the cure" data-title="love song">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Cure%20%E2%80%94%20Love%20Song" target="_blank" rel="noopener noreferrer">The Cure — Love Song</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the doors" data-title="light my fire">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Doors%20%E2%80%94%20Light%20My%20Fire" target="_blank" rel="noopener noreferrer">The Doors — Light My Fire</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the killers" data-title="mr. brightside">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Killers%20%E2%80%94%20Mr.%20Brightside" target="_blank" rel="noopener noreferrer">The Killers — Mr. Brightside</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the kinks" data-title="lola">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Kinks%20%E2%80%94%20Lola" target="_blank" rel="noopener noreferrer">The Kinks — Lola</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the monkees" data-title="i&#x27;m a believer">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Monkees%20%E2%80%94%20I%27m%20a%20Believer" target="_blank" rel="noopener noreferrer">The Monkees — I&#x27;m a Believer</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the outfield" data-title="your love">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Outfield%20%E2%80%94%20Your%20Love" target="_blank" rel="noopener noreferrer">The Outfield — Your Love</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the proclaimers" data-title="500 miles">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Proclaimers%20%E2%80%94%20500%20Miles" target="_blank" rel="noopener noreferrer">The Proclaimers — 500 Miles</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the stray cats" data-title="rock this town">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Stray%20Cats%20%E2%80%94%20Rock%20This%20Town" target="_blank" rel="noopener noreferrer">The Stray Cats — Rock This Town</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the strokes" data-title="last night">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Strokes%20%E2%80%94%20Last%20Night" target="_blank" rel="noopener noreferrer">The Strokes — Last Night</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the who" data-title="squeeze box">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Who%20%E2%80%94%20Squeeze%20Box" target="_blank" rel="noopener noreferrer">The Who — Squeeze Box</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the who" data-title="i can&#x27;t explain">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Who%20%E2%80%94%20I%20Can%27t%20Explain" target="_blank" rel="noopener noreferrer">The Who — I Can&#x27;t Explain</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the who" data-title="behind blue eyes">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Who%20%E2%80%94%20Behind%20Blue%20Eyes" target="_blank" rel="noopener noreferrer">The Who — Behind Blue Eyes</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the who" data-title="baba o&#x27;reilly (teenage wasteland)">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Who%20%E2%80%94%20Baba%20O%27Reilly%20%28Teenage%20Wasteland%29" target="_blank" rel="noopener noreferrer">The Who — Baba O&#x27;Reilly (Teenage Wasteland)</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="the who" data-title="the kids are alright">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20The%20Who%20%E2%80%94%20The%20Kids%20are%20Alright" target="_blank" rel="noopener noreferrer">The Who — The Kids are Alright</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="three doors down" data-title="kryptonite">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Three%20Doors%20Down%20%E2%80%94%20Kryptonite" target="_blank" rel="noopener noreferrer">Three Doors Down — Kryptonite</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="toby keith" data-title="i love this bar">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Toby%20Keith%20%E2%80%94%20I%20Love%20This%20Bar" target="_blank" rel="noopener noreferrer">Toby Keith — I Love This Bar</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="toby keith" data-title="red solo cup">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Toby%20Keith%20%E2%80%94%20Red%20Solo%20Cup" target="_blank" rel="noopener noreferrer">Toby Keith — Red Solo Cup</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="tom petty" data-title="american girl">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Tom%20Petty%20%E2%80%94%20American%20Girl" target="_blank" rel="noopener noreferrer">Tom Petty — American Girl</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="tom petty" data-title="refugee">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Tom%20Petty%20%E2%80%94%20Refugee" target="_blank" rel="noopener noreferrer">Tom Petty — Refugee</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="tom petty" data-title="free fallin">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Tom%20Petty%20%E2%80%94%20Free%20Fallin" target="_blank" rel="noopener noreferrer">Tom Petty — Free Fallin</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="tom petty" data-title="won&#x27;t back down">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Tom%20Petty%20%E2%80%94%20Won%27t%20Back%20Down" target="_blank" rel="noopener noreferrer">Tom Petty — Won&#x27;t Back Down</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="tom petty" data-title="breakdown">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Tom%20Petty%20%E2%80%94%20Breakdown" target="_blank" rel="noopener noreferrer">Tom Petty — Breakdown</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="tom petty" data-title="wildflowers">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Tom%20Petty%20%E2%80%94%20Wildflowers" target="_blank" rel="noopener noreferrer">Tom Petty — Wildflowers</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="tommy tutone" data-title="867-5309 (jenny)">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Tommy%20Tutone%20%E2%80%94%20867-5309%20%28Jenny%29" target="_blank" rel="noopener noreferrer">Tommy Tutone — 867-5309 (Jenny)</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="traffic" data-title="dear mr. fantasy">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Traffic%20%E2%80%94%20Dear%20Mr.%20Fantasy" target="_blank" rel="noopener noreferrer">Traffic — Dear Mr. Fantasy</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="traffic" data-title="john barleycorn must die">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Traffic%20%E2%80%94%20John%20Barleycorn%20Must%20Die" target="_blank" rel="noopener noreferrer">Traffic — John Barleycorn Must Die</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="train" data-title="drops of jupiter">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Train%20%E2%80%94%20Drops%20of%20Jupiter" target="_blank" rel="noopener noreferrer">Train — Drops of Jupiter</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="train" data-title="hey soul sister">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Train%20%E2%80%94%20Hey%20Soul%20Sister" target="_blank" rel="noopener noreferrer">Train — Hey Soul Sister</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="tv themes" data-title="full house theme">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20TV%20Themes%20%E2%80%94%20Full%20House%20Theme" target="_blank" rel="noopener noreferrer">TV Themes — Full House Theme</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="u2" data-title="pride">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20U2%20%E2%80%94%20Pride" target="_blank" rel="noopener noreferrer">U2 — Pride</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="u2" data-title="one love">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20U2%20%E2%80%94%20One%20Love" target="_blank" rel="noopener noreferrer">U2 — One Love</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="u2" data-title="sunday bloody sun.">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20U2%20%E2%80%94%20Sunday%20Bloody%20Sun." target="_blank" rel="noopener noreferrer">U2 — Sunday Bloody Sun.</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="u2" data-title="with our without you">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20U2%20%E2%80%94%20With%20our%20Without%20You" target="_blank" rel="noopener noreferrer">U2 — With our Without You</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="u2" data-title="where the streets have no name">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20U2%20%E2%80%94%20Where%20the%20Streets%20Have%20No%20Name" target="_blank" rel="noopener noreferrer">U2 — Where the Streets Have No Name</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="u2" data-title="christmas (baby please come home)">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20U2%20%E2%80%94%20Christmas%20%28Baby%20Please%20Come%20Home%29" target="_blank" rel="noopener noreferrer">U2 — Christmas (Baby Please Come Home)</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="van morrison" data-title="brown eyed girl">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Van%20Morrison%20%E2%80%94%20Brown%20Eyed%20Girl" target="_blank" rel="noopener noreferrer">Van Morrison — Brown Eyed Girl</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="van morrison" data-title="moondance">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Van%20Morrison%20%E2%80%94%20Moondance" target="_blank" rel="noopener noreferrer">Van Morrison — Moondance</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="van morrison" data-title="st. dominic&#x27;s preview">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Van%20Morrison%20%E2%80%94%20St.%20Dominic%27s%20Preview" target="_blank" rel="noopener noreferrer">Van Morrison — St. Dominic&#x27;s Preview</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="van morrison" data-title="into the mystic">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Van%20Morrison%20%E2%80%94%20Into%20the%20Mystic" target="_blank" rel="noopener noreferrer">Van Morrison — Into the Mystic</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="van morrison" data-title="wild nights">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Van%20Morrison%20%E2%80%94%20Wild%20Nights" target="_blank" rel="noopener noreferrer">Van Morrison — Wild Nights</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="violent femmes" data-title="blister in the sun">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Violent%20Femmes%20%E2%80%94%20Blister%20in%20the%20Sun" target="_blank" rel="noopener noreferrer">Violent Femmes — Blister in the Sun</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="wallflowers" data-title="6th ave heartache">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Wallflowers%20%E2%80%94%206th%20Ave%20Heartache" target="_blank" rel="noopener noreferrer">Wallflowers — 6th Ave Heartache</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="war" data-title="low rider">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20War%20%E2%80%94%20Low%20Rider" target="_blank" rel="noopener noreferrer">War — Low Rider</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="weezer" data-title="say it ain&#x27;t so">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Weezer%20%E2%80%94%20Say%20It%20Ain%27t%20So" target="_blank" rel="noopener noreferrer">Weezer — Say It Ain&#x27;t So</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="willie nelson" data-title="on the road again">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Willie%20Nelson%20%E2%80%94%20On%20the%20Road%20Again" target="_blank" rel="noopener noreferrer">Willie Nelson — On the Road Again</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="wolfe tones" data-title="streets of new york">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Wolfe%20Tones%20%E2%80%94%20Streets%20of%20New%20York" target="_blank" rel="noopener noreferrer">Wolfe Tones — Streets of New York</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="zac brown" data-title="chicken fried">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Zac%20Brown%20%E2%80%94%20Chicken%20Fried" target="_blank" rel="noopener noreferrer">Zac Brown — Chicken Fried</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="zac brown" data-title="toes">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Zac%20Brown%20%E2%80%94%20Toes" target="_blank" rel="noopener noreferrer">Zac Brown — Toes</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="zac brown" data-title="free">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Zac%20Brown%20%E2%80%94%20Free" target="_blank" rel="noopener noreferrer">Zac Brown — Free</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="zac brown" data-title="jump right in">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Zac%20Brown%20%E2%80%94%20Jump%20Right%20In" target="_blank" rel="noopener noreferrer">Zac Brown — Jump Right In</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="zach bryan" data-title="oklahoma smokeshow">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Zach%20Bryan%20%E2%80%94%20Oklahoma%20Smokeshow" target="_blank" rel="noopener noreferrer">Zach Bryan — Oklahoma Smokeshow</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="zach bryan" data-title="revival">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Zach%20Bryan%20%E2%80%94%20Revival" target="_blank" rel="noopener noreferrer">Zach Bryan — Revival</a>
+      </li>
+    
+
+      <li class="song-item" data-artist="zach bryan" data-title="something in the orange">
+        <a class="song-link" href="sms:+15165211009?&body=Request%3A%20Zach%20Bryan%20%E2%80%94%20Something%20in%20the%20Orange" target="_blank" rel="noopener noreferrer">Zach Bryan — Something in the Orange</a>
+      </li>
+    
+      </ul>
+    </div>
+
+    </div>
+    <div class="request-bar" id="requestBar">
+      <div><strong>Selected:</strong> <span id="selectedCount">0</span></div>
+      <div class="request-actions">
+        <button class="btn" id="clearSel">Clear</button>
+        <a class="btn primary" id="sendSel" href="#" target="_blank" rel="noopener noreferrer">Send Request</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Multi-request enhancement
+    const PHONE_NUMBER = "+15165211009"; // already set from your last update
+
+    function buildSmsHref(body) {
+      const isApple = /iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent);
+      const sep = isApple ? "&" : "?";
+      return `sms:${PHONE_NUMBER}${sep}body=${encodeURIComponent(body)}`;
+    }
+
+    const list = document.getElementById('songs');
+    const q = document.getElementById('q');
+    const artistFilter = document.getElementById('artistFilter');
+    const titleFilter = document.getElementById('titleFilter');
+    const countEl = document.getElementById('count');
+
+    // Selection state
+    const selected = new Set(); // key = "artist — title"
+    const selectedCountEl = document.getElementById('selectedCount');
+    const sendSel = document.getElementById('sendSel');
+    const clearSel = document.getElementById('clearSel');
+
+    function normalize(s) { return (s || '').toLowerCase(); }
+
+    function updateSendLink() {
+      const items = Array.from(selected.values());
+      const bodyLines = items.map(v => `• ${v}`);
+      const body = items.length ? `Requests:\n${bodyLines.join('\n')}` : "";
+      sendSel.setAttribute('href', items.length ? buildSmsHref(body) : '#');
+      sendSel.classList.toggle('disabled', items.length === 0);
+      selectedCountEl.textContent = items.length;
+    }
+
+    function toggleItem(li) {
+      const artist = li.getAttribute('data-artist');
+      const title = li.getAttribute('data-title');
+      const label = `${artist} — ${title}`;
+      if (selected.has(label)) {
+        selected.delete(label);
+        li.classList.remove('selected');
+        const btn = li.querySelector('.add-btn');
+        if (btn) btn.textContent = 'Add';
+      } else {
+        selected.add(label);
+        li.classList.add('selected');
+        const btn = li.querySelector('.add-btn');
+        if (btn) btn.textContent = 'Added';
+      }
+      updateSendLink();
+    }
+
+    function decorateList() {
+      const items = list.querySelectorAll('li.song-item');
+      items.forEach(li => {
+        // Update single-tap link to single-song SMS
+        const artist = li.getAttribute('data-artist');
+        const title = li.getAttribute('data-title');
+        const singleBody = `Request: ${artist} — ${title}`;
+        const a = li.querySelector('a.song-link');
+        a.setAttribute('href', buildSmsHref(singleBody));
+
+        // Add an "Add" button for multi-select
+        if (!li.querySelector('.add-btn')) {
+          const btn = document.createElement('button');
+          btn.className = 'add-btn';
+          btn.type = 'button';
+          btn.textContent = selected.has(`${artist} — ${title}`) ? 'Added' : 'Add';
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleItem(li);
+          });
+          a.insertAdjacentElement('afterend', btn);
+        }
+      });
+    }
+
+    function updateListAndLinks() {
+      const items = list.querySelectorAll('li.song-item');
+      let visible = 0;
+      const qv = normalize(q.value);
+      const av = normalize(artistFilter.value);
+      const tv = normalize(titleFilter.value);
+
+      items.forEach(li => {
+        const artist = li.getAttribute('data-artist');
+        const title = li.getAttribute('data-title');
+        const text = `${artist} ${title}`;
+        const passesQ = !qv || text.includes(qv);
+        const passesA = !av || artist.includes(av);
+        const passesT = !tv || title.includes(tv);
+
+        if (passesQ && passesA && passesT) {
+          li.style.display = '';
+          visible++;
+        } else {
+          li.style.display = 'none';
+        }
+      });
+      countEl.textContent = visible;
+      decorateList();
+    }
+
+    q.addEventListener('input', updateListAndLinks);
+    artistFilter.addEventListener('input', updateListAndLinks);
+    titleFilter.addEventListener('input', updateListAndLinks);
+
+    clearSel.addEventListener('click', (e) => {
+      e.preventDefault();
+      selected.clear();
+      document.querySelectorAll('li.song-item.selected').forEach(li => {
+        li.classList.remove('selected');
+        const btn = li.querySelector('.add-btn');
+        if (btn) btn.textContent = 'Add';
+      });
+      updateSendLink();
+    });
+
+    // Initial setup
+    updateListAndLinks();
+    updateSendLink();
+  </script>
+</body>
+</html>
